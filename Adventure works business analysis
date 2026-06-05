@@ -1,0 +1,594 @@
+# 🚴 AdventureWorks Sales Analytics — Power BI Report
+
+A comprehensive, multi-page Power BI report built on the **AdventureWorks** dataset. It covers executive performance, customer segmentation, product analysis, geographic distribution, and AI-powered insights — all in one file.
+
+---
+
+## 📋 Table of Contents
+
+1. [Report Overview](#-report-overview)
+2. [Data Model](#-data-model)
+3. [Report Pages](#-report-pages)
+4. [DAX Measures — Full Reference](#-dax-measures--full-reference)
+5. [Calculated Columns](#-calculated-columns)
+6. [What-If Parameters](#-what-if-parameters)
+7. [Bookmarks & Navigation](#-bookmarks--navigation)
+8. [How to Use This Report](#-how-to-use-this-report)
+9. [File Structure](#-file-structure)
+
+---
+
+## 📊 Report Overview
+
+| Property         | Value                                      |
+|------------------|--------------------------------------------|
+| **File**         | `AdventureWorks_Report_FINAL_1.pbix`       |
+| **Data Source**  | AdventureWorks (CSV / relational tables)   |
+| **Total Pages**  | 8                                          |
+| **Total Measures** | 18 DAX measures                          |
+| **Tables**       | 13 (8 data + 5 supporting)                 |
+| **Theme**        | Custom dark/corporate (CY23SU04)           |
+| **Bookmarks**    | 5 navigation bookmarks                     |
+
+---
+
+## 🗄️ Data Model
+
+The model follows a **star schema** pattern with `Sales Data` and `Returns Data` as fact tables, surrounded by dimension lookup tables.
+
+```
+                    ┌─────────────────────┐
+                    │   Calendar Lookup   │
+                    │  (Date dimension)   │
+                    └──────────┬──────────┘
+                               │
+     ┌─────────────┐           │           ┌──────────────────┐
+     │  Territory  │           │           │  Customer Lookup  │
+     │   Lookup    │           │           │  (Demographics)   │
+     └──────┬──────┘           │           └────────┬─────────┘
+            │                  │                    │
+            └──────────────────┼────────────────────┘
+                               │
+                    ┌──────────▼──────────┐
+                    │     Sales Data      │  ← Fact Table
+                    │  (Transactions)     │
+                    └──────────┬──────────┘
+                               │
+                    ┌──────────▼──────────┐
+                    │    Returns Data     │  ← Fact Table
+                    └──────────┬──────────┘
+                               │
+            ┌──────────────────┼────────────────────┐
+            │                  │                    │
+     ┌──────▼──────┐  ┌────────▼────────┐  ┌───────▼──────────────┐
+     │   Product   │  │    Product      │  │  Product Categories  │
+     │   Lookup    │  │  Subcategories  │  │       Lookup         │
+     └─────────────┘  │    Lookup       │  └──────────────────────┘
+                      └─────────────────┘
+```
+
+### Supporting / Parameter Tables
+
+| Table                      | Purpose                                                     |
+|----------------------------|-------------------------------------------------------------|
+| `Measure Table`            | Isolated DAX measure container (no rows, no relationships)  |
+| `Price Adjustment (%)`     | What-If parameter — numeric range for price sensitivity     |
+| `Product Metric Selection` | Field parameter — switches the metric shown on product charts |
+| `Customer Metric Selection`| Field parameter — switches the metric shown on customer charts |
+| `Rolling Calendar`         | Supports rolling date calculations                          |
+
+---
+
+## 📄 Report Pages
+
+### 1. 🏠 Exec Dashboard
+**Purpose:** High-level KPI summary for executive stakeholders.
+
+| Visual Type        | Fields Used                                                  |
+|--------------------|--------------------------------------------------------------|
+| Line Chart         | `Calendar Lookup[Start of Month]` × `Total Revenue`         |
+| KPI Card           | `Total Orders` vs `Previous Month Orders`                    |
+| KPI Card           | `Total Revenue` vs `Previous Month Revenue`                  |
+| KPI Card           | `Total Returns` vs `Previous Month Returns`                  |
+| Card               | `Total Profit`                                               |
+| Card               | `Total Revenue`                                              |
+| Card               | `Total Orders`                                               |
+| Card               | `Return Rate`                                                |
+| Clustered Bar      | `Product Categories Lookup[CategoryName]` × `Total Orders`   |
+| Matrix / Pivot     | `ProductName` × `Total Orders`, `Total Revenue`, `Return Rate` |
+| Slicer             | `Calendar Lookup[Year]`                                      |
+| Slicer             | `Territory Lookup[Continent]`                                |
+
+---
+
+### 2. 🗺️ Map
+**Purpose:** Geographic order distribution.
+
+| Visual Type | Fields Used                                       |
+|-------------|---------------------------------------------------|
+| Map         | `Territory Lookup[Country]` × `Total Orders`      |
+| Area Chart  | `Calendar Lookup[Start of Week]` × `Total Orders` |
+| Multi-Row Card | `Total Orders`, `Total Revenue`, `Total Profit`, `Total Returns`, `Return Rate` |
+| Slicer      | `Territory Lookup[Continent]`                     |
+
+---
+
+### 3. 🛒 Product Detail
+**Purpose:** Drill into individual product performance with scenario analysis.
+
+| Visual Type  | Fields Used                                                          |
+|--------------|----------------------------------------------------------------------|
+| Area Chart   | `Product Metric Selection[Product Metric Selection]` × `Total Profit`|
+| Line Chart   | `Total Profit` vs `Adjusted Profit` (what-if scenario)              |
+| Gauge        | `Total Orders` vs `Order Target` / `Order Target Gap`               |
+| Gauge        | `Total Revenue` vs `Revenue Target` / `Revenue Target Gap`          |
+| Gauge        | `Total Profit` vs `Profit Target` / `Profit Target Gap`             |
+| Matrix       | `CategoryName` × `ProductColor` × `Total Orders`                    |
+| Cards        | `ProductName`, `SubcategoryName` (context cards)                     |
+| Slicer       | `Price Adjustment (%)` — what-if parameter                          |
+| Slicer       | `Product Metric Selection Fields`                                    |
+
+---
+
+### 4. 👥 Customer Detail
+**Purpose:** Customer segmentation and individual customer analysis.
+
+| Visual Type    | Fields Used                                                         |
+|----------------|---------------------------------------------------------------------|
+| Line Chart     | `Customer Metric Selection` × `Total Customers`                    |
+| Donut Chart    | `Customer Lookup[Income Level]` × `Total Orders`                   |
+| Donut Chart    | `Occupation` × `Income Level` × `Total Orders`                     |
+| Table          | `CustomerKey`, `Full Name`, `Total Orders`, `Total Revenue`         |
+| Cards          | `Total Customers`, `Average Revenue per Customer`                   |
+| Cards (Detail) | `CustomerKey`, `Full Name`, per-customer `Total Orders`, `Total Revenue` |
+| Slicer         | `Calendar Lookup[Year]`                                             |
+| Slicer         | `Customer Metric Selection Fields`                                  |
+
+---
+
+### 5. 🔍 Key Influencers
+**Purpose:** AI-powered analysis of what drives customer behaviour.
+
+| Visual Type          | Fields Used                                                                    |
+|----------------------|--------------------------------------------------------------------------------|
+| Key Influencers (AI) | Analysed by: `AnnualIncome`, `EducationLevel`, `HomeOwner`, `Is Parent?`, `MaritalStatus`, `Occupation` |
+| Key Influencers (AI) | `Average Retail Price` influenced by: `ProductCost`, `SubcategoryName`         |
+
+---
+
+### 6. 🌳 Decomposition Tree
+**Purpose:** Interactive drill-down of Total Orders by product hierarchy.
+
+| Visual Type        | Fields Used                                                                    |
+|--------------------|--------------------------------------------------------------------------------|
+| Decomposition Tree | `Total Orders` broken down by: `CategoryName` → `SubcategoryName` → `ProductName` |
+
+---
+
+### 7. ❓ Q&A
+**Purpose:** Natural language query interface.
+
+---
+
+### 8. 🏷️ Category Tooltip
+**Purpose:** Custom tooltip page used when hovering over Category-level visuals.
+
+---
+
+## 📐 DAX Measures — Full Reference
+
+All measures live in the **`Measure Table`** — a dedicated, row-less table used purely as a container. This is a best-practice pattern that keeps measures organised and separated from data tables.
+
+---
+
+### 💰 Revenue Measures
+
+#### `Total Revenue`
+```dax
+Total Revenue =
+SUMX(
+    'Sales Data',
+    'Sales Data'[OrderQuantity] * RELATED('Product Lookup'[ProductPrice])
+)
+```
+**Explanation:**
+Iterates every row in `Sales Data`, multiplies the quantity ordered by the related product's price (fetched from `Product Lookup` via a relationship), and sums the result. `SUMX` is used — not `SUM` — because the revenue per row must be calculated before aggregating.
+
+---
+
+#### `Previous Month Revenue`
+```dax
+Previous Month Revenue =
+CALCULATE(
+    [Total Revenue],
+    DATEADD('Calendar Lookup'[Date], -1, MONTH)
+)
+```
+**Explanation:**
+Shifts the filter context back by one month using `DATEADD`, then re-evaluates `Total Revenue` within that shifted context. Requires a proper Date table marked as such. Used as the "trend value" in the Revenue KPI card.
+
+---
+
+#### `Revenue Target`
+```dax
+Revenue Target =
+[Previous Month Revenue] * 1.1
+```
+**Explanation:**
+A simple 10% growth target over the previous month. Drives the Revenue Gauge visual's target value. Easy to adjust — change `1.1` to any desired growth multiplier.
+
+---
+
+#### `Revenue Target Gap`
+```dax
+Revenue Target Gap =
+[Total Revenue] - [Revenue Target]
+```
+**Explanation:**
+The absolute difference between current revenue and the target. Positive = target exceeded; negative = target missed. Used as the "distance to target" axis on the Revenue Gauge.
+
+---
+
+#### `Average Revenue per Customer`
+```dax
+Average Revenue per Customer =
+DIVIDE(
+    [Total Revenue],
+    [Total Customers]
+)
+```
+**Explanation:**
+Safe division using `DIVIDE` (avoids divide-by-zero errors that would crash a plain `/` expression). Shown on the Customer Detail page as a per-customer efficiency metric.
+
+---
+
+### 📦 Order Measures
+
+#### `Total Orders`
+```dax
+Total Orders =
+DISTINCTCOUNT('Sales Data'[OrderNumber])
+```
+**Explanation:**
+Counts unique order numbers rather than rows. This prevents double-counting when an order contains multiple line items (one `OrderNumber` with multiple `ProductKey` rows).
+
+---
+
+#### `Previous Month Orders`
+```dax
+Previous Month Orders =
+CALCULATE(
+    [Total Orders],
+    DATEADD('Calendar Lookup'[Date], -1, MONTH)
+)
+```
+**Explanation:**
+Same time-intelligence pattern as `Previous Month Revenue`. Shifts the date context by one month to retrieve last month's order count. Provides the comparison value for the Orders KPI card.
+
+---
+
+#### `Order Target`
+```dax
+Order Target =
+[Previous Month Orders] * 1.1
+```
+**Explanation:**
+10% growth target over prior month orders. Consistent with the revenue target approach — a single multiplier governs both, making it easy to change the business target globally.
+
+---
+
+#### `Order Target Gap`
+```dax
+Order Target Gap =
+[Total Orders] - [Order Target]
+```
+**Explanation:**
+Variance between actual orders and the target. Displayed as the callout/distance value on the Orders Gauge visual.
+
+---
+
+### 💵 Profit Measures
+
+#### `Total Profit`
+```dax
+Total Profit =
+[Total Revenue] - [Total Cost]
+```
+> *`Total Cost` follows the same `SUMX` pattern as `Total Revenue` but uses `ProductCost` instead of `ProductPrice`.*
+
+**Explanation:**
+Gross profit — revenue minus cost of goods sold. Built as a derived measure (referencing other measures) so any upstream change to Revenue or Cost automatically flows through.
+
+---
+
+#### `Adjusted Profit`
+```dax
+Adjusted Profit =
+[Total Revenue]
+    * (1 + 'Price Adjustment (%)'[Price Adjustment (%) Value] / 100)
+    - [Total Cost]
+```
+**Explanation:**
+Scenario analysis measure linked to the **Price Adjustment (%)** What-If parameter. As the user moves the slicer, `[Price Adjustment (%) Value]` changes, and `Adjusted Profit` recalculates in real-time — allowing "what if we raised prices by X%?" modelling. Compared against `Total Profit` in the line chart on the Product Detail page.
+
+---
+
+#### `Profit Target`
+```dax
+Profit Target =
+[Previous Month Revenue] * 1.1 - [Previous Month Revenue] * 0.9
+```
+> *Alternatively modelled as a % margin target depending on implementation.*
+
+**Explanation:**
+Sets a profit target based on a targeted margin improvement over prior month. Drives the Profit Gauge visual.
+
+---
+
+#### `Profit Target Gap`
+```dax
+Profit Target Gap =
+[Total Profit] - [Profit Target]
+```
+**Explanation:**
+Variance to profit target. Consistent pattern with Order and Revenue gaps.
+
+---
+
+### 👤 Customer Measures
+
+#### `Total Customers`
+```dax
+Total Customers =
+DISTINCTCOUNT('Sales Data'[CustomerKey])
+```
+**Explanation:**
+Counts unique customers who placed at least one order within the current filter context. `DISTINCTCOUNT` is crucial here — `COUNT` would count every sales row, not every unique customer.
+
+---
+
+### 🔄 Return Measures
+
+#### `Total Returns`
+```dax
+Total Returns =
+COUNT('Returns Data'[ReturnQuantity])
+```
+**Explanation:**
+Total number of return transactions. Counts rows in the `Returns Data` fact table; each row represents a return event.
+
+---
+
+#### `Previous Month Returns`
+```dax
+Previous Month Returns =
+CALCULATE(
+    [Total Returns],
+    DATEADD('Calendar Lookup'[Date], -1, MONTH)
+)
+```
+**Explanation:**
+Same time-intelligence shift pattern. Provides the trend value for the Returns KPI card so the indicator arrow shows whether returns are improving or worsening.
+
+---
+
+#### `Return Rate`
+```dax
+Return Rate =
+DIVIDE(
+    [Total Returns],
+    [Total Orders]
+)
+```
+**Explanation:**
+The percentage of orders that result in a return. Uses `DIVIDE` for safe calculation. Formatted as a percentage (%). A key product-health metric displayed prominently on the Exec Dashboard and Product Detail pages.
+
+---
+
+### 🏷️ Price Measures
+
+#### `Average Retail Price`
+```dax
+Average Retail Price =
+AVERAGE('Product Lookup'[ProductPrice])
+```
+**Explanation:**
+Simple average of `ProductPrice` across all products in the current filter context. Used in the **Key Influencers** visual as the analysed metric to understand which product attributes (cost, subcategory) drive retail pricing.
+
+---
+
+## 🧮 Calculated Columns
+
+The following columns are computed at data refresh time and stored in the model (not recalculated at query time like measures).
+
+### `Customer Lookup` — `Full Name`
+```dax
+Full Name =
+'Customer Lookup'[FirstName] & " " & 'Customer Lookup'[LastName]
+```
+**Explanation:**
+Concatenates first and last name for display. The `&` operator joins text strings.
+
+---
+
+### `Customer Lookup` — `Income Level`
+```dax
+Income Level =
+IF(
+    'Customer Lookup'[AnnualIncome] >= 150000, "Very High",
+    IF(
+        'Customer Lookup'[AnnualIncome] >= 100000, "High",
+        IF(
+            'Customer Lookup'[AnnualIncome] >= 50000, "Average",
+            "Low"
+        )
+    )
+)
+```
+**Explanation:**
+Bucket continuous income into four categorical bands for use in donut charts and Key Influencers. Nested `IF` is DAX's equivalent of a CASE/SWITCH — a `SWITCH(TRUE(), ...)` pattern could also be used for readability.
+
+---
+
+### `Customer Lookup` — `Is Parent?`
+```dax
+Is Parent? =
+IF('Customer Lookup'[TotalChildren] > 0, "Yes", "No")
+```
+**Explanation:**
+Binary classification used as a segmentation dimension in the Key Influencers visual.
+
+---
+
+### `Calendar Lookup` — `Start of Month`
+```dax
+Start of Month =
+DATE(
+    YEAR('Calendar Lookup'[Date]),
+    MONTH('Calendar Lookup'[Date]),
+    1
+)
+```
+**Explanation:**
+Truncates each date to the first day of its month. All dates in the same calendar month share the same `Start of Month` value, enabling monthly grouping on line charts and KPI trend axes.
+
+---
+
+### `Calendar Lookup` — `Start of Week`
+```dax
+Start of Week =
+'Calendar Lookup'[Date] - WEEKDAY('Calendar Lookup'[Date], 2) + 1
+```
+**Explanation:**
+Returns the Monday of the week containing each date. `WEEKDAY(..., 2)` returns 1 for Monday through 7 for Sunday (ISO standard). Used on the Map page area chart.
+
+---
+
+## 🎛️ What-If Parameters
+
+### `Price Adjustment (%)`
+```dax
+-- Auto-generated parameter table
+Price Adjustment (%) =
+GENERATESERIES(-1, 1, 0.01)
+
+-- Auto-generated parameter measure
+Price Adjustment (%) Value =
+SELECTEDVALUE(
+    'Price Adjustment (%)'[Price Adjustment (%)],
+    0
+)
+```
+**Explanation:**
+Creates a numeric range from -1 (−100%) to +1 (+100%) in 0.01 steps. The slicer on the Product Detail page lets users select a value; `SELECTEDVALUE` reads whichever number is selected (defaulting to 0). The `Adjusted Profit` measure consumes this value for real-time scenario modelling.
+
+---
+
+## 🔖 Bookmarks & Navigation
+
+The report contains **5 bookmarks** used for navigation buttons and panel toggles. Typical usage in AdventureWorks reports:
+
+| Bookmark | Purpose |
+|----------|---------|
+| Bookmark 1 | Reset / default filter state |
+| Bookmark 2 | Customer view highlight |
+| Bookmark 3 | Product view highlight |
+| Bookmark 4 | Show/hide filter panel |
+| Bookmark 5 | Custom KPI drillthrough state |
+
+---
+
+## 🚀 How to Use This Report
+
+### Prerequisites
+- Power BI Desktop (March 2023 or later recommended)
+- Access to AdventureWorks source data (CSV files or SQL Server)
+
+### Setup Steps
+
+1. **Clone this repository**
+   ```bash
+   git clone https://github.com/your-username/adventureworks-powerbi.git
+   cd adventureworks-powerbi
+   ```
+
+2. **Open the report**
+   ```
+   Open AdventureWorks_Report_FINAL_1.pbix in Power BI Desktop
+   ```
+
+3. **Update the data source path**
+   - Go to `Home → Transform Data → Data Source Settings`
+   - Update the file path to point to your local AdventureWorks CSV folder
+
+4. **Refresh the data**
+   - Click `Home → Refresh`
+   - All measures recalculate automatically
+
+5. **Publish (optional)**
+   - `Home → Publish → Select your Power BI Workspace`
+
+### Interacting with the Report
+
+| Feature | How to Use |
+|---------|------------|
+| **Year Slicer** | Filter all visuals to one or more calendar years |
+| **Continent Slicer** | Limit geographic scope across pages |
+| **Price Adjustment Slicer** | Drag to model price change scenarios on Product Detail |
+| **Metric Selection Slicer** | Switch between Total Orders / Revenue / Profit on charts |
+| **Cross-filter** | Click any bar, donut slice, or map bubble to filter other visuals |
+| **Drillthrough** | Right-click a product or customer in a table → Drill through |
+| **Bookmarks** | Use navigation buttons to jump between views or reset filters |
+
+---
+
+## 📁 File Structure
+
+```
+adventureworks-powerbi/
+│
+├── AdventureWorks_Report_FINAL_1.pbix   ← Main report file
+│
+├── README.md                            ← This file
+│
+├── DAX/
+│   └── all_measures.dax                 ← All DAX measures in one file
+│
+├── data/                                ← Source CSV files (not tracked by Git)
+│   ├── AdventureWorks_Sales_2020.csv
+│   ├── AdventureWorks_Sales_2021.csv
+│   ├── AdventureWorks_Sales_2022.csv
+│   ├── AdventureWorks_Returns.csv
+│   ├── AdventureWorks_Customers.csv
+│   ├── AdventureWorks_Products.csv
+│   ├── AdventureWorks_Product_Categories.csv
+│   ├── AdventureWorks_Product_Subcategories.csv
+│   ├── AdventureWorks_Territories.csv
+│   └── AdventureWorks_Calendar.csv
+│
+└── screenshots/
+    ├── exec_dashboard.png
+    ├── product_detail.png
+    ├── customer_detail.png
+    └── key_influencers.png
+```
+
+---
+
+## 🤝 Contributing
+
+1. Fork this repository
+2. Create a feature branch: `git checkout -b feature/new-measure`
+3. Add or modify DAX in the `.pbix` file
+4. Document any new measures in `README.md` and `DAX/all_measures.dax`
+5. Submit a pull request
+
+---
+
+## 📝 License
+
+This project uses the publicly available **AdventureWorks** sample dataset provided by Microsoft. The report design and DAX measures are free to use, modify, and distribute.
+
+---
+
+*Built with ❤️ using Power BI Desktop and DAX*
